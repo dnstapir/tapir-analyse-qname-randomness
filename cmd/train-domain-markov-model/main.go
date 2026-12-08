@@ -1,13 +1,41 @@
 package main
 
 import (
+	"bufio"
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
-	"github.com/dnstapir/tapir-analyse-qname-randomness/internal/corpus"
 	"github.com/dnstapir/tapir-analyse-qname-randomness/internal/markov"
 )
+
+// ReadFile reads domain names from a plain text file, one per line
+func ReadFile(path string) (<-chan string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+
+	ch := make(chan string, 1024)
+
+	go func() {
+		defer f.Close()
+		defer close(ch)
+
+		scanner := bufio.NewScanner(f)
+		for scanner.Scan() {
+			line := strings.TrimSpace(scanner.Text())
+			if line == "" || strings.HasPrefix(line, "#") {
+				continue
+			}
+
+			ch <- line
+		}
+	}()
+
+	return ch, nil
+}
 
 func main() {
 	var inputPath string
@@ -36,7 +64,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	domains, err := corpus.ReadFile(inputPath)
+	domains, err := ReadFile(inputPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "could not read domain list from %q: %s\n", inputPath, err)
 		os.Exit(1)
