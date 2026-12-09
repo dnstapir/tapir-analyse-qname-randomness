@@ -43,7 +43,7 @@ func (m *Model) Trans(a byte, b byte) *float64 {
 	return &m.trans[charIndex[a]][charIndex[b]]
 }
 
-func New() *Model {
+func new() *Model {
 	m := &Model{}
 
 	negInf := math.Inf(-1)
@@ -63,10 +63,11 @@ func New() *Model {
 // Train estimates log-likelihoods from domains. When k is 0, only observed
 // symbols and transitions are updated (unobserved stay at -Inf). When k > 0,
 // Laplace smoothing is applied over the full alphabet.
-func (m *Model) Train(domains <-chan string, k float64) error {
+func Train(domains <-chan string, k float64) (*Model, error) {
 	if k < 0 {
-		return fmt.Errorf("smoothing k must be >= 0, got %v", k)
+		return nil, fmt.Errorf("smoothing k must be >= 0, got %v", k)
 	}
+	m := new()
 
 	initCounts := make(map[byte]int)
 	transitionCounts := make(map[byte]map[byte]int)
@@ -101,7 +102,7 @@ func (m *Model) Train(domains <-chan string, k float64) error {
 			}
 		}
 
-		return nil
+		return m, nil
 	}
 
 	for i := range vocabSize {
@@ -123,7 +124,7 @@ func (m *Model) Train(domains <-chan string, k float64) error {
 		}
 	}
 
-	return nil
+	return m, nil
 }
 
 // Score returns the total log-likelihood of domain.

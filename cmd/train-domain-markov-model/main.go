@@ -70,9 +70,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	model := markov.New()
-
-	if err := model.Train(domains, smoothingK); err != nil {
+	model, err := markov.Train(domains, smoothingK)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "training failed: %s\n", err)
 		os.Exit(1)
 	}
