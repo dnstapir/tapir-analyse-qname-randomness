@@ -53,9 +53,9 @@ func (m *Model) Train(domains <-chan string, k float64) error {
 		return fmt.Errorf("smoothing k must be >= 0, got %v", k)
 	}
 
-	var initCounts = make(map[byte]int)
-	var transitionCounts = make(map[byte]map[byte]int)
-	var transitionTotals = make(map[byte]int)
+	initCounts := make(map[byte]int)
+	transitionCounts := make(map[byte]map[byte]int)
+	transitionTotals := make(map[byte]int)
 
 	for domain := range domains {
 		initCounts[domain[0]]++
