@@ -101,7 +101,8 @@ func alphabetIndex(key string) (int, error) {
 }
 
 func (aux *modelJSON) toModel() (*Model, error) {
-	m := &Model{TrainedNames: aux.TrainedNames}
+	m := new()
+	m.TrainedNames = aux.TrainedNames
 
 	if len(aux.Init) != L {
 		return nil, fmt.Errorf("init has %d entries, expected %d", len(aux.Init), L)

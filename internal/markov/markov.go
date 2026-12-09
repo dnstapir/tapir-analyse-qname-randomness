@@ -1,6 +1,7 @@
 package markov
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -14,7 +15,7 @@ const (
 var charIndex = func() [256]int {
 	var arr [256]int
 	for i := range arr {
-		arr[i] = 0xFF
+		arr[i] = L
 	}
 
 	lower := strings.ToLower(alphabet)
@@ -28,8 +29,34 @@ var charIndex = func() [256]int {
 	return arr
 }()
 
+// inAlphabet reports whether every byte in domain is in the alphabet (either
+// case). It is true for the empty string; check for that separately.
+func inAlphabet(domain string) bool {
+	for i := 0; i < len(domain); i++ {
+		if charIndex[domain[i]] == L {
+			return false
+		}
+	}
+	return true
+}
+
+var (
+	// ErrEmptyDomain is returned by Train and Score for an empty domain.
+	ErrEmptyDomain = errors.New("domain is empty")
+
+	// ErrInvalidCharacter is returned by Train for a domain containing a byte
+	// outside the alphabet.
+	ErrInvalidCharacter = errors.New("domain contains characters outside the alphabet")
+
+	// ErrZeroProbability is returned by Score when the model gives a domain
+	// zero probability (a log-likelihood of -Inf). This happens when the
+	// domain contains a byte outside the alphabet, or, for a model trained
+	// with k = 0, a start character or transition never seen in training.
+	ErrZeroProbability = errors.New("domain has zero probability under the model")
+)
+
 type Model struct {
-	trans [L + 1][L]float64
+	trans [L + 1][L + 1]float64
 
 	TrainedNames int
 }
@@ -46,13 +73,9 @@ func new() *Model {
 	m := &Model{}
 
 	negInf := math.Inf(-1)
-	for i := range len(alphabet) {
-		a := alphabet[i]
-		*m.Init(a) = negInf
-
-		for j := range len(alphabet) {
-			b := alphabet[j]
-			*m.Trans(a, b) = negInf
+	for i := range L + 1 {
+		for j := range L + 1 {
+			m.trans[i][j] = negInf
 		}
 	}
 
@@ -73,6 +96,12 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 	transitionTotals := make(map[byte]int)
 
 	for domain := range domains {
+		if domain == "" {
+			return nil, ErrEmptyDomain
+		}
+		if !inAlphabet(domain) {
+			return nil, fmt.Errorf("%w: %q (allowed: %q)", ErrInvalidCharacter, domain, alphabet)
+		}
 		initCounts[domain[0]]++
 		m.TrainedNames++
 
@@ -127,6 +156,9 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 
 // Score returns the total log-likelihood of domain.
 func (m *Model) Score(domain string) (float64, error) {
+	if domain == "" {
+		return math.Inf(-1), ErrEmptyDomain
+	}
 	score := 0.0
 	for i := 0; i < len(domain); i++ {
 		if i == 0 {
@@ -135,9 +167,13 @@ func (m *Model) Score(domain string) (float64, error) {
 			score += *m.Trans(domain[i-1], domain[i])
 		}
 	}
+	if math.IsInf(score, -1) {
+		return score, fmt.Errorf("%w: %q", ErrZeroProbability, domain)
+	}
 	return score, nil
 }
 
+// ScoreNormalized returns the normalized log-likelihood of domain.
 func (m *Model) ScoreNormalized(domain string) (float64, error) {
 	score, err := m.Score(domain)
 	if err != nil {
