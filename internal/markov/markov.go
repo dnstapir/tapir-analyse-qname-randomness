@@ -16,7 +16,7 @@ var charIndex = func() [256]int {
 		arr[i] = 0xFF
 	}
 
-	lower := strings.ToUpper(alphabet)
+	lower := strings.ToLower(alphabet)
 	upper := strings.ToUpper(alphabet)
 
 	for i := range len(alphabet) {
