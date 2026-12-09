@@ -134,5 +134,7 @@ func (aux *modelJSON) toModel() (*Model, error) {
 		}
 	}
 
+	m.calcExpVar()
+
 	return m, nil
 }

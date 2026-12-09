@@ -31,6 +31,9 @@ var charIndex = func() [256]int {
 type Model struct {
 	trans [L + 1][L]float64
 
+	e [L + 1]float64
+	v [L + 1]float64
+
 	TrainedNames int
 }
 
@@ -57,6 +60,22 @@ func new() *Model {
 	}
 
 	return m
+}
+
+func (m *Model) calcExpVar() {
+	m.e[L] = 0
+	for i := range L + 1 {
+		m.e[i] = 0
+		for j := range alphabet {
+			logProb := m.trans[i][j]
+			m.e[i] += math.Pow(math.E, logProb) * logProb
+		}
+
+		for j := range alphabet {
+			logProb := m.trans[i][j]
+			m.v[i] += math.Pow(math.E, logProb)*(logProb*logProb) - m.e[i]
+		}
+	}
 }
 
 // Train estimates log-likelihoods from domains. When k is 0, only observed
@@ -121,6 +140,8 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 			}
 		}
 	}
+
+	m.calcExpVar()
 
 	return m, nil
 }
