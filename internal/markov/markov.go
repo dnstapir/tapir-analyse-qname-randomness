@@ -101,25 +101,24 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 			}
 		}
 
-		return m, nil
-	}
+	} else {
+		for i := range vocabSize {
+			char := alphabet[i]
+			*m.Init(char) = math.Log(float64(initCounts[char])+k) - math.Log(float64(m.TrainedNames)+k*float64(vocabSize))
+		}
 
-	for i := range vocabSize {
-		char := alphabet[i]
-		*m.Init(char) = math.Log(float64(initCounts[char])+k) - math.Log(float64(m.TrainedNames)+k*float64(vocabSize))
-	}
-
-	for i := range vocabSize {
-		char := alphabet[i]
-		counts := transitionCounts[char]
-		total := transitionTotals[char]
-		for j := range vocabSize {
-			nextChar := alphabet[j]
-			count := 0
-			if counts != nil {
-				count = counts[nextChar]
+		for i := range vocabSize {
+			char := alphabet[i]
+			counts := transitionCounts[char]
+			total := transitionTotals[char]
+			for j := range vocabSize {
+				nextChar := alphabet[j]
+				count := 0
+				if counts != nil {
+					count = counts[nextChar]
+				}
+				*m.Trans(char, nextChar) = math.Log(float64(count)+k) - math.Log(float64(total)+k*float64(vocabSize))
 			}
-			*m.Trans(char, nextChar) = math.Log(float64(count)+k) - math.Log(float64(total)+k*float64(vocabSize))
 		}
 	}
 
