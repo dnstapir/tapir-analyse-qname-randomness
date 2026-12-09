@@ -5,9 +5,27 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
 )
 
 const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789-"
+
+var charIndex = func() [256]int {
+	var arr [256]int
+	for i := range arr {
+		arr[i] = 0xFF
+	}
+
+	lower := strings.ToUpper(alphabet)
+	upper := strings.ToUpper(alphabet)
+
+	for i := range len(alphabet) {
+		arr[lower[i]] = i
+		arr[upper[i]] = i
+	}
+
+	return arr
+}
 
 // on-disk representation of a Model
 type modelJSON struct {
