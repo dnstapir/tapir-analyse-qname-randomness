@@ -9,44 +9,19 @@ import (
 
 const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789-"
 
-type Model struct {
-	Init        map[byte]float64
-	Transitions map[byte]map[byte]float64
-
-	TrainedNames int
-}
-
-// logProb marshals as a JSON number, or "-Inf" since JSON has no native
-// representation for infinity.
-type logProb float64
-
-func (p logProb) MarshalJSON() ([]byte, error) {
-	if math.IsInf(float64(p), -1) {
-		return json.Marshal("-Inf")
-	}
-	return json.Marshal(float64(p))
-}
-
-func (p *logProb) UnmarshalJSON(data []byte) error {
-	if string(data) == `"-Inf"` {
-		*p = logProb(math.Inf(-1))
-		return nil
-	}
-
-	var f float64
-	if err := json.Unmarshal(data, &f); err != nil {
-		return fmt.Errorf("invalid log-likelihood value %s: %w", data, err)
-	}
-	*p = logProb(f)
-	return nil
-}
-
 // on-disk representation of a Model
 type modelJSON struct {
 	Init        map[string]logProb            `json:"init"`
 	Transitions map[string]map[string]logProb `json:"transitions"`
 
 	TrainedNames int `json:"trained_names"`
+}
+
+type Model struct {
+	Init        map[byte]float64
+	Transitions map[byte]map[byte]float64
+
+	TrainedNames int
 }
 
 func New() *Model {
@@ -155,6 +130,31 @@ func (m *Model) ScoreNormalized(domain string) (float64, error) {
 		return 0, err
 	}
 	return score / float64(len(domain)), nil
+}
+
+// logProb marshals as a JSON number, or "-Inf" since JSON has no native
+// representation for infinity.
+type logProb float64
+
+func (p logProb) MarshalJSON() ([]byte, error) {
+	if math.IsInf(float64(p), -1) {
+		return json.Marshal("-Inf")
+	}
+	return json.Marshal(float64(p))
+}
+
+func (p *logProb) UnmarshalJSON(data []byte) error {
+	if string(data) == `"-Inf"` {
+		*p = logProb(math.Inf(-1))
+		return nil
+	}
+
+	var f float64
+	if err := json.Unmarshal(data, &f); err != nil {
+		return fmt.Errorf("invalid log-likelihood value %s: %w", data, err)
+	}
+	*p = logProb(f)
+	return nil
 }
 
 func (m *Model) Save(path string) error {
