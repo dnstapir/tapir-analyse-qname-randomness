@@ -27,14 +27,6 @@ var charIndex = func() [256]int {
 	return arr
 }
 
-// on-disk representation of a Model
-type modelJSON struct {
-	Init        map[string]logProb            `json:"init"`
-	Transitions map[string]map[string]logProb `json:"transitions"`
-
-	TrainedNames int `json:"trained_names"`
-}
-
 type Model struct {
 	Init        map[byte]float64
 	Transitions map[byte]map[byte]float64
@@ -148,6 +140,14 @@ func (m *Model) ScoreNormalized(domain string) (float64, error) {
 		return 0, err
 	}
 	return score / float64(len(domain)), nil
+}
+
+// on-disk representation of a Model
+type modelJSON struct {
+	Init        map[string]logProb            `json:"init"`
+	Transitions map[string]map[string]logProb `json:"transitions"`
+
+	TrainedNames int `json:"trained_names"`
 }
 
 // logProb marshals as a JSON number, or "-Inf" since JSON has no native
