@@ -1,0 +1,138 @@
+package markov
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"strings"
+)
+
+// on-disk representation of a Model
+type modelJSON struct {
+	Init        map[string]logProb            `json:"init"`
+	Transitions map[string]map[string]logProb `json:"transitions"`
+
+	TrainedNames int `json:"trained_names"`
+}
+
+// logProb marshals as a JSON number, or "-Inf" since JSON has no native
+// representation for infinity.
+type logProb float64
+
+func (p logProb) MarshalJSON() ([]byte, error) {
+	if math.IsInf(float64(p), -1) {
+		return json.Marshal("-Inf")
+	}
+	return json.Marshal(float64(p))
+}
+
+func (p *logProb) UnmarshalJSON(data []byte) error {
+	if string(data) == `"-Inf"` {
+		*p = logProb(math.Inf(-1))
+		return nil
+	}
+
+	var f float64
+	if err := json.Unmarshal(data, &f); err != nil {
+		return fmt.Errorf("invalid log-likelihood value %s: %w", data, err)
+	}
+	*p = logProb(f)
+	return nil
+}
+
+func (m *Model) Save(path string) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	enc := json.NewEncoder(f)
+	enc.SetIndent("", "  ")
+	return enc.Encode(m.toJSON())
+}
+
+func Load(path string) (*Model, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	var aux modelJSON
+	dec := json.NewDecoder(f)
+	if err := dec.Decode(&aux); err != nil {
+		return nil, err
+	}
+
+	return aux.toModel()
+}
+
+func (m *Model) toJSON() modelJSON {
+	aux := modelJSON{
+		Init:         make(map[string]logProb, L),
+		Transitions:  make(map[string]map[string]logProb, L),
+		TrainedNames: m.TrainedNames,
+	}
+
+	for i := range L {
+		aux.Init[alphabet[i:i+1]] = logProb(m.init[i])
+
+		inner := make(map[string]logProb, L)
+		for j := range L {
+			inner[alphabet[j:j+1]] = logProb(m.trans[i][j])
+		}
+		aux.Transitions[alphabet[i:i+1]] = inner
+	}
+
+	return aux
+}
+
+func alphabetIndex(key string) (int, error) {
+	if len(key) != 1 {
+		return 0, fmt.Errorf("expected a single character")
+	}
+	i := strings.IndexByte(alphabet, key[0])
+	if i < 0 {
+		return 0, fmt.Errorf("character not in alphabet %q", alphabet)
+	}
+	return i, nil
+}
+
+func (aux *modelJSON) toModel() (*Model, error) {
+	m := &Model{TrainedNames: aux.TrainedNames}
+
+	if len(aux.Init) != L {
+		return nil, fmt.Errorf("init has %d entries, expected %d", len(aux.Init), L)
+	}
+	for key, prob := range aux.Init {
+		i, err := alphabetIndex(key)
+		if err != nil {
+			return nil, fmt.Errorf("invalid init key %q: %w", key, err)
+		}
+		m.init[i] = float64(prob)
+	}
+
+	if len(aux.Transitions) != L {
+		return nil, fmt.Errorf("transitions has %d rows, expected %d", len(aux.Transitions), L)
+	}
+	for key, row := range aux.Transitions {
+		i, err := alphabetIndex(key)
+		if err != nil {
+			return nil, fmt.Errorf("invalid transitions key %q: %w", key, err)
+		}
+		if len(row) != L {
+			return nil, fmt.Errorf("transitions[%q] has %d entries, expected %d", key, len(row), L)
+		}
+		for nextKey, prob := range row {
+			j, err := alphabetIndex(nextKey)
+			if err != nil {
+				return nil, fmt.Errorf("invalid transitions[%q] key %q: %w", key, nextKey, err)
+			}
+			m.trans[i][j] = float64(prob)
+		}
+	}
+
+	return m, nil
+}
