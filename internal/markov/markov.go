@@ -29,14 +29,13 @@ var charIndex = func() [256]int {
 }()
 
 type Model struct {
-	init  [L]float64
-	trans [L][L]float64
+	trans [L + 1][L]float64
 
 	TrainedNames int
 }
 
 func (m *Model) Init(c byte) *float64 {
-	return &m.init[charIndex[c]]
+	return &m.trans[L][charIndex[c]]
 }
 
 func (m *Model) Trans(a byte, b byte) *float64 {

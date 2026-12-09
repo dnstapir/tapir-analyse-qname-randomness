@@ -77,7 +77,7 @@ func (m *Model) toJSON() modelJSON {
 	}
 
 	for i := range L {
-		aux.Init[alphabet[i:i+1]] = logProb(m.init[i])
+		aux.Init[alphabet[i:i+1]] = logProb(m.trans[L][i])
 
 		inner := make(map[string]logProb, L)
 		for j := range L {
@@ -111,7 +111,7 @@ func (aux *modelJSON) toModel() (*Model, error) {
 		if err != nil {
 			return nil, fmt.Errorf("invalid init key %q: %w", key, err)
 		}
-		m.init[i] = float64(prob)
+		m.trans[L][i] = float64(prob)
 	}
 
 	if len(aux.Transitions) != L {
