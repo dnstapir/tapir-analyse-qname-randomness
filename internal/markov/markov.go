@@ -93,10 +93,11 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 		if domain == "" {
 			return nil, ErrEmptyDomain
 		}
-		domain = strings.ToLower(domain)
 		if !inAlphabet(domain) {
 			return nil, fmt.Errorf("%w: %q (allowed: %q)", ErrInvalidCharacter, domain, alphabet)
 		}
+		domain = strings.ToLower(domain)
+
 		initCounts[domain[0]]++
 		m.TrainedNames++
 
