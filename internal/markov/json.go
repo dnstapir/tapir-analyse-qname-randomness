@@ -125,6 +125,16 @@ func alphabetIndex(key string) (int, error) {
 	return i, nil
 }
 
+// checkLogProb returns an error unless p is a valid log-probability: a value
+// <= 0, where -Inf means probability 0 and 0 means probability 1. NaN is
+// rejected too.
+func checkLogProb(p logProb) error {
+	if !(p <= 0) {
+		return fmt.Errorf("%v is not a log-probability (must be <= 0)", float64(p))
+	}
+	return nil
+}
+
 func (aux *modelJSON) toModel() (*Model, error) {
 	m := new()
 	m.TrainedNames = aux.TrainedNames
@@ -136,6 +146,9 @@ func (aux *modelJSON) toModel() (*Model, error) {
 		i, err := alphabetIndex(key)
 		if err != nil {
 			return nil, fmt.Errorf("invalid init key %q: %w", key, err)
+		}
+		if err := checkLogProb(prob); err != nil {
+			return nil, fmt.Errorf("init[%q]: %w", key, err)
 		}
 		m.trans[L][i] = float64(prob)
 	}
@@ -155,6 +168,9 @@ func (aux *modelJSON) toModel() (*Model, error) {
 			j, err := alphabetIndex(nextKey)
 			if err != nil {
 				return nil, fmt.Errorf("invalid transitions[%q] key %q: %w", key, nextKey, err)
+			}
+			if err := checkLogProb(prob); err != nil {
+				return nil, fmt.Errorf("transitions[%q][%q]: %w", key, nextKey, err)
 			}
 			m.trans[i][j] = float64(prob)
 		}
