@@ -80,8 +80,8 @@ func new() *Model {
 // observed symbols and transitions are updated (unobserved stay at -Inf).
 // When k > 0, Laplace smoothing is applied over the full alphabet.
 func Train(domains <-chan string, k float64) (*Model, error) {
-	if k < 0 {
-		return nil, fmt.Errorf("smoothing k must be >= 0, got %v", k)
+	if k < 0 || math.IsNaN(k) || math.IsInf(k, 0) {
+		return nil, fmt.Errorf("smoothing k must be finite and >= 0, got %v", k)
 	}
 	m := new()
 

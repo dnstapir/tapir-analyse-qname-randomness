@@ -55,7 +55,7 @@ func main() {
 	flag.Float64Var(&smoothingK,
 		"k",
 		0,
-		"Laplace smoothing parameter (0 = no smoothing, 1 = add-one)",
+		"additive smoothing count, e.g. 0 = none, 1 = add-one",
 	)
 	flag.Parse()
 
