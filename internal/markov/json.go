@@ -1,10 +1,12 @@
 package markov
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -41,16 +43,39 @@ func (p *logProb) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func (m *Model) Save(path string) error {
-	f, err := os.Create(path)
+// Save writes the model to path as JSON. It writes to a temporary file in the
+// same directory and renames it into place, so an existing file at path is
+// only replaced once the new model has been written in full.
+func (m *Model) Save(path string) (err error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(m.toJSON()); err != nil {
+		return err
+	}
+
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp-*")
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		if err != nil {
+			f.Close()
+			os.Remove(f.Name())
+		}
+	}()
 
-	enc := json.NewEncoder(f)
-	enc.SetIndent("", "  ")
-	return enc.Encode(m.toJSON())
+	// CreateTemp uses 0600; give the model the permissions os.Create would.
+	if err := f.Chmod(0o644); err != nil {
+		return err
+	}
+	if _, err := f.Write(buf.Bytes()); err != nil {
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }
 
 func Load(path string) (*Model, error) {
