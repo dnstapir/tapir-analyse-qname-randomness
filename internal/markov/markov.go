@@ -162,15 +162,14 @@ func (m *Model) Score(domain string) (float64, error) {
 		return negInf, ErrEmptyDomain
 	}
 	score := 0.0
+	prev := L
 	for i := 0; i < len(domain); i++ {
-		if i == 0 {
-			score += *m.Init(domain[i])
-		} else {
-			score += *m.Trans(domain[i-1], domain[i])
+		cur := charIndex[domain[i]]
+		if cur == L {
+			return negInf, fmt.Errorf("%w: %q (allowed: %q)", ErrInvalidCharacter, domain, alphabet)
 		}
-	}
-	if math.IsInf(score, -1) {
-		return score, fmt.Errorf("%w: %q", ErrZeroProbability, domain)
+		score += m.trans[prev][cur]
+		prev = cur
 	}
 	return score, nil
 }
