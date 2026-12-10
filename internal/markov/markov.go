@@ -82,9 +82,9 @@ func new() *Model {
 	return m
 }
 
-// Train estimates log-likelihoods from domains. When k is 0, only observed
-// symbols and transitions are updated (unobserved stay at -Inf). When k > 0,
-// Laplace smoothing is applied over the full alphabet.
+// Train estimates log-likelihoods from a list of domains. When k is 0, only
+// observed symbols and transitions are updated (unobserved stay at -Inf).
+// When k > 0, Laplace smoothing is applied over the full alphabet.
 func Train(domains <-chan string, k float64) (*Model, error) {
 	if k < 0 {
 		return nil, fmt.Errorf("smoothing k must be >= 0, got %v", k)
