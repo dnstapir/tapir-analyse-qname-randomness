@@ -31,8 +31,7 @@ var charIndex = func() [256]int {
 	return arr
 }()
 
-// inAlphabet reports whether every byte in domain is in the alphabet (either
-// case). It is true for the empty string; check for that separately.
+// inAlphabet reports whether every byte in domain is in the alphabet
 func inAlphabet(domain string) bool {
 	for i := 0; i < len(domain); i++ {
 		if charIndex[domain[i]] == L {
@@ -46,15 +45,9 @@ var (
 	// ErrEmptyDomain is returned by Train and Score for an empty domain.
 	ErrEmptyDomain = errors.New("domain is empty")
 
-	// ErrInvalidCharacter is returned by Train for a domain containing a byte
-	// outside the alphabet.
+	// ErrInvalidCharacter is returned by Train and Score for a domain
+	// containing a byte outside the alphabet.
 	ErrInvalidCharacter = errors.New("domain contains characters outside the alphabet")
-
-	// ErrZeroProbability is returned by Score when the model gives a domain
-	// zero probability (a log-likelihood of -Inf). This happens when the
-	// domain contains a byte outside the alphabet, or, for a model trained
-	// with k = 0, a start character or transition never seen in training.
-	ErrZeroProbability = errors.New("domain has zero probability under the model")
 )
 
 type Model struct {
@@ -178,7 +171,7 @@ func (m *Model) Score(domain string) (float64, error) {
 func (m *Model) ScoreNormalized(domain string) (float64, error) {
 	score, err := m.Score(domain)
 	if err != nil {
-		return 0, err
+		return score, err
 	}
 	return score / float64(len(domain)), nil
 }
