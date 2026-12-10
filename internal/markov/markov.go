@@ -12,6 +12,8 @@ const (
 	L        = len(alphabet)
 )
 
+var negInf = math.Inf(-1)
+
 var charIndex = func() [256]int {
 	var arr [256]int
 	for i := range arr {
@@ -72,7 +74,6 @@ func (m *Model) Trans(a byte, b byte) *float64 {
 func new() *Model {
 	m := &Model{}
 
-	negInf := math.Inf(-1)
 	for i := range L + 1 {
 		for j := range L + 1 {
 			m.trans[i][j] = negInf
@@ -158,7 +159,7 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 // Score returns the total log-likelihood of domain.
 func (m *Model) Score(domain string) (float64, error) {
 	if domain == "" {
-		return math.Inf(-1), ErrEmptyDomain
+		return negInf, ErrEmptyDomain
 	}
 	score := 0.0
 	for i := 0; i < len(domain); i++ {
