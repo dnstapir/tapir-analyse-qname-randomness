@@ -1,3 +1,6 @@
+// Package markov implements first-order markov models based on letter
+// transitions in domain names. Intended for identification of algorithmically
+// generated domain names (AGD).
 package markov
 
 import (
