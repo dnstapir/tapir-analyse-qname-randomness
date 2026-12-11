@@ -12,7 +12,7 @@ import (
 
 const (
 	alphabet = "abcdefghijklmnopqrstuvwxyz0123456789-"
-	L        = len(alphabet)
+	l        = len(alphabet)
 )
 
 var negInf = math.Inf(-1)
@@ -20,13 +20,13 @@ var negInf = math.Inf(-1)
 var charIndex = func() [256]int {
 	var arr [256]int
 	for i := range arr {
-		arr[i] = L
+		arr[i] = l
 	}
 
 	lower := strings.ToLower(alphabet)
 	upper := strings.ToUpper(alphabet)
 
-	for i := range L {
+	for i := range l {
 		arr[lower[i]] = i
 		arr[upper[i]] = i
 	}
@@ -37,7 +37,7 @@ var charIndex = func() [256]int {
 // inAlphabet reports whether every byte in domain is in the alphabet
 func inAlphabet(domain string) bool {
 	for i := 0; i < len(domain); i++ {
-		if charIndex[domain[i]] == L {
+		if charIndex[domain[i]] == l {
 			return false
 		}
 	}
@@ -54,25 +54,25 @@ var (
 )
 
 type Model struct {
-	trans [L + 1][L + 1]float64
+	transitions [l + 1][l + 1]float64
 
-	TrainedNames int
+	trainedNames int
 }
 
-func (m *Model) Init(c byte) *float64 {
-	return &m.trans[L][charIndex[c]]
+func (m *Model) init(c byte) *float64 {
+	return &m.transitions[l][charIndex[c]]
 }
 
-func (m *Model) Trans(a byte, b byte) *float64 {
-	return &m.trans[charIndex[a]][charIndex[b]]
+func (m *Model) trans(a byte, b byte) *float64 {
+	return &m.transitions[charIndex[a]][charIndex[b]]
 }
 
 func new() *Model {
 	m := &Model{}
 
-	for i := range L + 1 {
-		for j := range L + 1 {
-			m.trans[i][j] = negInf
+	for i := range l + 1 {
+		for j := range l + 1 {
+			m.transitions[i][j] = negInf
 		}
 	}
 
@@ -102,7 +102,7 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 		domain = strings.ToLower(domain)
 
 		initCounts[domain[0]]++
-		m.TrainedNames++
+		m.trainedNames++
 
 		for i := 0; i < len(domain); i++ {
 			if i == 0 {
@@ -120,19 +120,19 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 
 	if k == 0 {
 		for char, count := range initCounts {
-			*m.Init(char) = math.Log(float64(count)) - math.Log(float64(m.TrainedNames))
+			*m.init(char) = math.Log(float64(count)) - math.Log(float64(m.trainedNames))
 		}
 
 		for char, counts := range transitionCounts {
 			for nextChar, count := range counts {
-				*m.Trans(char, nextChar) = math.Log(float64(count)) - math.Log(float64(transitionTotals[char]))
+				*m.trans(char, nextChar) = math.Log(float64(count)) - math.Log(float64(transitionTotals[char]))
 			}
 		}
 
 	} else {
 		for i := range vocabSize {
 			char := alphabet[i]
-			*m.Init(char) = math.Log(float64(initCounts[char])+k) - math.Log(float64(m.TrainedNames)+k*float64(vocabSize))
+			*m.init(char) = math.Log(float64(initCounts[char])+k) - math.Log(float64(m.trainedNames)+k*float64(vocabSize))
 		}
 
 		for i := range vocabSize {
@@ -145,7 +145,7 @@ func Train(domains <-chan string, k float64) (*Model, error) {
 				if counts != nil {
 					count = counts[nextChar]
 				}
-				*m.Trans(char, nextChar) = math.Log(float64(count)+k) - math.Log(float64(total)+k*float64(vocabSize))
+				*m.trans(char, nextChar) = math.Log(float64(count)+k) - math.Log(float64(total)+k*float64(vocabSize))
 			}
 		}
 	}
@@ -159,13 +159,13 @@ func (m *Model) Score(domain string) (float64, error) {
 		return negInf, ErrEmptyDomain
 	}
 	score := 0.0
-	prev := L
+	prev := l
 	for i := 0; i < len(domain); i++ {
 		cur := charIndex[domain[i]]
-		if cur == L {
+		if cur == l {
 			return negInf, fmt.Errorf("%w: %q (allowed: %q)", ErrInvalidCharacter, domain, alphabet)
 		}
-		score += m.trans[prev][cur]
+		score += m.transitions[prev][cur]
 		prev = cur
 	}
 	return score, nil

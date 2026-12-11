@@ -53,7 +53,7 @@ func TestCharIndex(t *testing.T) {
 			lower += 'a' - 'A'
 		}
 		want := L
-		for i := range L {
+		for i := range l {
 			if alphabet[i] == lower {
 				want = i
 				break
@@ -118,16 +118,16 @@ func TestTrainInvalidCharacter(t *testing.T) {
 func TestTrainEmptyInput(t *testing.T) {
 	for _, k := range []float64{0, 1} {
 		m := train(t, k)
-		if m.TrainedNames != 0 {
-			t.Errorf("k=%v: TrainedNames = %d, want 0", k, m.TrainedNames)
+		if m.trainedNames != 0 {
+			t.Errorf("k=%v: trainedNames = %d, want 0", k, m.trainedNames)
 		}
 	}
 }
 
 func TestTrainCountsNames(t *testing.T) {
 	m := train(t, 1, "a", "bb", "ccc")
-	if m.TrainedNames != 3 {
-		t.Fatalf("TrainedNames = %d, want 3", m.TrainedNames)
+	if m.trainedNames != 3 {
+		t.Fatalf("trainedNames = %d, want 3", m.trainedNames)
 	}
 }
 
@@ -136,7 +136,7 @@ func TestTrainCaseInsensitive(t *testing.T) {
 	for _, k := range []float64{0, 1} {
 		lower := train(t, k, "google", "facebook", "a-1")
 		upper := train(t, k, "GOOGLE", "FaceBook", "A-1")
-		if lower.trans != upper.trans {
+		if lower.transitions != upper.transitions {
 			t.Errorf("k=%v: uppercase training produced a different model", k)
 		}
 	}
@@ -159,14 +159,14 @@ func TestTrainUnsmoothedProbabilities(t *testing.T) {
 		}
 	}
 
-	check("Init(a)", *m.Init('a'), math.Log(2.0/3))
-	check("Init(b)", *m.Init('b'), math.Log(1.0/3))
-	check("Init(c)", *m.Init('c'), negInf)
-	check("Trans(a,b)", *m.Trans('a', 'b'), math.Log(0.5))
-	check("Trans(a,c)", *m.Trans('a', 'c'), math.Log(0.5))
-	check("Trans(b,a)", *m.Trans('b', 'a'), 0)
-	check("Trans(a,a)", *m.Trans('a', 'a'), negInf)
-	check("Trans(c,a)", *m.Trans('c', 'a'), negInf)
+	check("Init(a)", *m.init('a'), math.Log(2.0/3))
+	check("Init(b)", *m.init('b'), math.Log(1.0/3))
+	check("Init(c)", *m.init('c'), negInf)
+	check("Trans(a,b)", *m.trans('a', 'b'), math.Log(0.5))
+	check("Trans(a,c)", *m.trans('a', 'c'), math.Log(0.5))
+	check("Trans(b,a)", *m.trans('b', 'a'), 0)
+	check("Trans(a,a)", *m.trans('a', 'a'), negInf)
+	check("Trans(c,a)", *m.trans('c', 'a'), negInf)
 }
 
 // With k > 0 every start and transition probability is finite and each
@@ -174,10 +174,10 @@ func TestTrainUnsmoothedProbabilities(t *testing.T) {
 func TestTrainSmoothedDistributions(t *testing.T) {
 	for _, k := range []float64{0.5, 1, 2} {
 		m := train(t, k, "google", "facebook", "github", "x-1")
-		for i := range L + 1 { // row L holds the start probabilities
+		for i := range l + 1 { // row l holds the start probabilities
 			sum := 0.0
-			for j := range L {
-				p := m.trans[i][j]
+			for j := range l {
+				p := m.transitions[i][j]
 				if math.IsInf(p, 0) || math.IsNaN(p) {
 					t.Fatalf("k=%v: trans[%d][%d] = %v, want finite", k, i, j, p)
 				}
@@ -193,10 +193,10 @@ func TestTrainSmoothedDistributions(t *testing.T) {
 // Observed rows of an unsmoothed model also sum to 1.
 func TestTrainUnsmoothedRowsSumToOne(t *testing.T) {
 	m := train(t, 0, "google", "facebook", "github")
-	for i := range L + 1 {
+	for i := range l + 1 {
 		sum := 0.0
-		for j := range L {
-			sum += math.Exp(m.trans[i][j])
+		for j := range l {
+			sum += math.Exp(m.transitions[i][j])
 		}
 		if sum != 0 && math.Abs(sum-1) > 1e-9 {
 			t.Errorf("row %d sums to %v, want 0 or 1", i, sum)
@@ -248,9 +248,9 @@ func TestScoreInvalidCharacter(t *testing.T) {
 func TestScoreIsSumOfLogProbs(t *testing.T) {
 	m := train(t, 1, "google", "facebook", "github")
 	for _, d := range []string{"g", "go", "google", "xyz-01", "zzzz"} {
-		want := *m.Init(d[0])
+		want := *m.init(d[0])
 		for i := 1; i < len(d); i++ {
-			want += *m.Trans(d[i-1], d[i])
+			want += *m.trans(d[i-1], d[i])
 		}
 		got, err := m.Score(d)
 		if err != nil {
@@ -350,10 +350,10 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	for _, k := range []float64{0, 1} {
 		m := train(t, k, "google", "facebook", "github", "a-1")
 		loaded := saveAndLoad(t, m)
-		if loaded.TrainedNames != m.TrainedNames {
-			t.Errorf("k=%v: TrainedNames = %d, want %d", k, loaded.TrainedNames, m.TrainedNames)
+		if loaded.trainedNames != m.trainedNames {
+			t.Errorf("k=%v: trainedNames = %d, want %d", k, loaded.trainedNames, m.trainedNames)
 		}
-		if loaded.trans != m.trans {
+		if loaded.transitions != m.transitions {
 			t.Errorf("k=%v: loaded model differs from saved model", k)
 		}
 	}
@@ -513,7 +513,7 @@ func TestSaveOverwritesExistingFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if loaded.trans != second.trans || loaded.TrainedNames != second.TrainedNames {
+	if loaded.transitions != second.transitions || loaded.trainedNames != second.trainedNames {
 		t.Error("loaded model is not the one saved last")
 	}
 	assertNoTempFiles(t, dir, "model.json")
@@ -533,7 +533,7 @@ func TestSaveFailureKeepsExistingFile(t *testing.T) {
 	}
 
 	bad := train(t, 1, "facebook")
-	bad.trans[0][0] = math.NaN() // JSON cannot encode NaN
+	bad.transitions[0][0] = math.NaN() // JSON cannot encode NaN
 	if err := bad.Save(path); err == nil {
 		t.Fatal("expected Save to fail for a model containing NaN")
 	}
@@ -582,8 +582,8 @@ func TestLoadAcceptsBoundaryLogProbs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if *m.Init('a') != 0 || !math.IsInf(*m.Trans('a', 'b'), -1) {
-		t.Errorf("Init(a) = %v, Trans(a,b) = %v, want 0 and -Inf", *m.Init('a'), *m.Trans('a', 'b'))
+	if *m.init('a') != 0 || !math.IsInf(*m.trans('a', 'b'), -1) {
+		t.Errorf("Init(a) = %v, Trans(a,b) = %v, want 0 and -Inf", *m.init('a'), *m.trans('a', 'b'))
 	}
 }
 

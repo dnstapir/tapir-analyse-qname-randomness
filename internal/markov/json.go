@@ -96,17 +96,17 @@ func Load(path string) (*Model, error) {
 
 func (m *Model) toJSON() modelJSON {
 	aux := modelJSON{
-		Init:         make(map[string]logProb, L),
-		Transitions:  make(map[string]map[string]logProb, L),
-		TrainedNames: m.TrainedNames,
+		Init:         make(map[string]logProb, l),
+		Transitions:  make(map[string]map[string]logProb, l),
+		TrainedNames: m.trainedNames,
 	}
 
-	for i := range L {
-		aux.Init[alphabet[i:i+1]] = logProb(m.trans[L][i])
+	for i := range l {
+		aux.Init[alphabet[i:i+1]] = logProb(m.transitions[l][i])
 
-		inner := make(map[string]logProb, L)
-		for j := range L {
-			inner[alphabet[j:j+1]] = logProb(m.trans[i][j])
+		inner := make(map[string]logProb, l)
+		for j := range l {
+			inner[alphabet[j:j+1]] = logProb(m.transitions[i][j])
 		}
 		aux.Transitions[alphabet[i:i+1]] = inner
 	}
@@ -137,10 +137,10 @@ func checkLogProb(p logProb) error {
 
 func (aux *modelJSON) toModel() (*Model, error) {
 	m := new()
-	m.TrainedNames = aux.TrainedNames
+	m.trainedNames = aux.TrainedNames
 
-	if len(aux.Init) != L {
-		return nil, fmt.Errorf("init has %d entries, expected %d", len(aux.Init), L)
+	if len(aux.Init) != l {
+		return nil, fmt.Errorf("init has %d entries, expected %d", len(aux.Init), l)
 	}
 	for key, prob := range aux.Init {
 		i, err := alphabetIndex(key)
@@ -150,19 +150,19 @@ func (aux *modelJSON) toModel() (*Model, error) {
 		if err := checkLogProb(prob); err != nil {
 			return nil, fmt.Errorf("init[%q]: %w", key, err)
 		}
-		m.trans[L][i] = float64(prob)
+		m.transitions[l][i] = float64(prob)
 	}
 
-	if len(aux.Transitions) != L {
-		return nil, fmt.Errorf("transitions has %d rows, expected %d", len(aux.Transitions), L)
+	if len(aux.Transitions) != l {
+		return nil, fmt.Errorf("transitions has %d rows, expected %d", len(aux.Transitions), l)
 	}
 	for key, row := range aux.Transitions {
 		i, err := alphabetIndex(key)
 		if err != nil {
 			return nil, fmt.Errorf("invalid transitions key %q: %w", key, err)
 		}
-		if len(row) != L {
-			return nil, fmt.Errorf("transitions[%q] has %d entries, expected %d", key, len(row), L)
+		if len(row) != l {
+			return nil, fmt.Errorf("transitions[%q] has %d entries, expected %d", key, len(row), l)
 		}
 		for nextKey, prob := range row {
 			j, err := alphabetIndex(nextKey)
@@ -172,7 +172,7 @@ func (aux *modelJSON) toModel() (*Model, error) {
 			if err := checkLogProb(prob); err != nil {
 				return nil, fmt.Errorf("transitions[%q][%q]: %w", key, nextKey, err)
 			}
-			m.trans[i][j] = float64(prob)
+			m.transitions[i][j] = float64(prob)
 		}
 	}
 
