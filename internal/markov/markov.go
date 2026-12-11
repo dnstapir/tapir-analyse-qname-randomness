@@ -13,6 +13,9 @@ import (
 const (
 	alphabet = "abcdefghijklmnopqrstuvwxyz0123456789-"
 	l        = len(alphabet)
+
+	// invalidIndex is the charIndex value for bytes outside the alphabet.
+	invalidIndex = 0xff
 )
 
 var negInf = math.Inf(-1)
@@ -20,7 +23,7 @@ var negInf = math.Inf(-1)
 var charIndex = func() [256]int {
 	var arr [256]int
 	for i := range arr {
-		arr[i] = l
+		arr[i] = invalidIndex
 	}
 
 	lower := strings.ToLower(alphabet)
@@ -37,7 +40,7 @@ var charIndex = func() [256]int {
 // inAlphabet reports whether every byte in domain is in the alphabet
 func inAlphabet(domain string) bool {
 	for i := 0; i < len(domain); i++ {
-		if charIndex[domain[i]] == l {
+		if charIndex[domain[i]] == invalidIndex {
 			return false
 		}
 	}
@@ -162,7 +165,7 @@ func (m *Model) Score(domain string) (float64, error) {
 	prev := l
 	for i := 0; i < len(domain); i++ {
 		cur := charIndex[domain[i]]
-		if cur == l {
+		if cur == invalidIndex {
 			return negInf, fmt.Errorf("%w: %q (allowed: %q)", ErrInvalidCharacter, domain, alphabet)
 		}
 		score += m.transitions[prev][cur]

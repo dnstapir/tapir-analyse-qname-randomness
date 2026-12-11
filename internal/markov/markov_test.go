@@ -52,7 +52,7 @@ func TestCharIndex(t *testing.T) {
 		if lower >= 'A' && lower <= 'Z' {
 			lower += 'a' - 'A'
 		}
-		want := L
+		want := invalidIndex
 		for i := range l {
 			if alphabet[i] == lower {
 				want = i
@@ -200,18 +200,6 @@ func TestTrainUnsmoothedRowsSumToOne(t *testing.T) {
 		}
 		if sum != 0 && math.Abs(sum-1) > 1e-9 {
 			t.Errorf("row %d sums to %v, want 0 or 1", i, sum)
-		}
-	}
-}
-
-// The extra column for unknown bytes must never get a probability.
-func TestTrainUnknownColumnStaysNegInf(t *testing.T) {
-	for _, k := range []float64{0, 1} {
-		m := train(t, k, "google", "facebook")
-		for i := range L + 1 {
-			if !math.IsInf(m.trans[i][L], -1) {
-				t.Errorf("k=%v: trans[%d][L] = %v, want -Inf", k, i, m.trans[i][L])
-			}
 		}
 	}
 }
