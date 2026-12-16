@@ -89,8 +89,8 @@ func writeTestModel(t *testing.T) string {
 	ch <- "aaa"
 	close(ch)
 
-	m := markov.New()
-	if err := m.Train(ch, 1); err != nil {
+	m, err := markov.Train(ch, 1)
+	if err != nil {
 		t.Fatalf("Train: %v", err)
 	}
 
